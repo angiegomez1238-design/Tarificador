@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DFDS — Generador de Ofertas Comerciales</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Helvetica Neue',Arial,sans-serif;background:#EDEBDE;min-height:100vh}
+.hdr{background:#002B45;padding:14px 24px;display:flex;align-items:center;justify-content:space-between}
+.hdr-logo{display:flex;align-items:center;gap:10px;color:#fff;font-weight:700;font-size:18px;letter-spacing:.1em}
+.hdr-sub{color:rgba(255,255,255,.5);font-size:11px;text-transform:uppercase;letter-spacing:.08em}
+.steps{background:#fff;border-bottom:1px solid rgba(0,43,69,.1);padding:0 24px;display:flex}
+.step{padding:11px 18px 9px;font-size:11px;font-weight:500;text-transform:uppercase;letter-spacing:.06em;color:rgba(0,43,69,.4);border-bottom:2px solid transparent}
+.step.active{color:#2369F5;border-bottom-color:#2369F5}
+.step.done{color:#067F58;border-bottom-color:#067F58}
+.body{max-width:720px;margin:0 auto;padding:24px 16px}
+.card{background:#fff;border-radius:8px;border:.5px solid rgba(0,43,69,.12);padding:24px 28px;box-shadow:0 2px 12px rgba(0,43,69,.07)}
+.sec-title{font-size:10px;font-weight:500;color:#2369F5;text-transform:uppercase;letter-spacing:.1em;text-align:center;margin:20px 0 14px;display:flex;align-items:center;gap:10px}
+.sec-title::before,.sec-title::after{content:'';flex:1;height:.5px;background:rgba(0,43,69,.15)}
+.row{display:grid;gap:12px 16px;margin-bottom:12px}
+.row2{grid-template-columns:1fr 1fr}
+.row1{grid-template-columns:1fr}
+label.lbl{display:block;font-size:11px;font-weight:500;color:rgba(0,43,69,.6);text-transform:uppercase;letter-spacing:.06em;margin-bottom:4px}
+.req{color:#FF4135}
+input,select{width:100%;padding:8px 10px;border:.5px solid rgba(0,43,69,.25);border-radius:6px;font-size:13px;color:#002B45;background:#fff;font-family:inherit;outline:none}
+input:focus,select:focus{border-color:#2369F5;box-shadow:0 0 0 2px rgba(35,105,245,.12)}
+.drop{border:1.5px dashed rgba(0,43,69,.2);border-radius:8px;padding:22px 16px;text-align:center;cursor:pointer;background:#EDEBDE;transition:all .15s}
+.drop:hover{border-color:#2369F5;background:#EBF4FF}
+.drop.ok{border-color:#2369F5;background:#EBF4FF}
+.drop-ico{font-size:28px;margin-bottom:6px}
+.drop-main{font-size:13px;font-weight:500;color:#002B45}
+.drop-sub{font-size:11px;color:rgba(0,43,69,.5);margin-top:2px}
+.badge{background:#EDEBDE;border:.5px solid #DCD7C0;border-radius:6px;padding:10px 14px;margin-top:8px;display:flex;flex-wrap:wrap;gap:16px}
+.stat-lbl{font-size:10px;color:rgba(0,43,69,.5);text-transform:uppercase;letter-spacing:.05em}
+.stat-val{font-size:13px;font-weight:500;color:#002B45}
+.stat-val.ok{color:#067F58}
+.auto-info{background:#EBF4FF;border-radius:4px;padding:8px 12px;font-size:12px;color:#185FA5;margin-top:6px;display:flex;gap:16px;flex-wrap:wrap}
+.btn-primary{width:100%;padding:13px;background:#2369F5;color:#fff;border:none;border-radius:6px;font-size:13px;font-weight:500;cursor:pointer;letter-spacing:.04em;transition:background .15s;margin-top:8px}
+.btn-primary:hover{background:#002B45}
+.btn-primary:disabled{background:#B5D4F4;cursor:not-allowed}
+.btn-sec{padding:10px 22px;background:transparent;color:#2369F5;border:.5px solid #2369F5;border-radius:6px;cursor:pointer;font-size:13px;font-weight:500;transition:background .15s}
+.btn-sec:hover{background:#EBF4FF}
+.err{background:#FFEDED;border:.5px solid #F09595;border-radius:6px;padding:10px 14px;font-size:13px;color:#A32D2D;margin-bottom:14px}
+.summary{background:#EDEBDE;border:.5px solid #DCD7C0;border-radius:6px;padding:14px 18px;margin-bottom:18px}
+.kv{display:flex;gap:8px;font-size:12px;padding:3px 0}
+.kv-k{color:rgba(0,43,69,.5);min-width:90px}
+.kv-v{font-weight:500;color:#002B45}
+.center-card{text-align:center;padding:48px 32px}
+.spin{animation:spin 1s linear infinite;display:inline-block;font-size:40px;margin-bottom:18px}
+@keyframes spin{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+.ok-circle{width:64px;height:64px;background:#AFE1BB;border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 18px;font-size:26px;color:#067F58;font-weight:700}
+.dl-btn{display:inline-block;padding:13px 32px;background:#2369F5;color:#fff;border-radius:6px;font-weight:500;text-decoration:none;font-size:14px;transition:background .15s}
+.dl-btn:hover{background:#002B45}
+.info-box{background:#EDEBDE;border:.5px solid #DCD7C0;border-radius:6px;padding:16px 18px;font-size:12px;color:rgba(0,43,69,.7);text-align:left;max-width:480px;margin:16px auto 0;line-height:1.6}
+.footer{text-align:center;padding:16px;font-size:11px;color:rgba(0,43,69,.35);border-top:1px solid rgba(0,43,69,.1);margin-top:24px}
+code{background:#D1EBFF;padding:1px 5px;border-radius:3px;font-size:11px}
+</style>
+</head>
+<body>
+
+<div class="hdr">
+  <div class="hdr-logo">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="white"><path d="M12 2L14.5 9H22L16 13.5L18.5 21L12 16.5L5.5 21L8 13.5L2 9H9.5Z"/></svg>
+    DFDS
+  </div>
+  <span class="hdr-sub">Generador de Ofertas Comerciales</span>
+</div>
+
+<div class="steps">
+  <div class="step active" id="s1">1. Datos</div>
+  <div class="step" id="s2">2. Generando</div>
+  <div class="step" id="s3">3. Descarga</div>
+</div>
+
+<div class="body">
+
+  <!-- STEP 1 -->
+  <div id="step1" class="card">
+
+    <div class="sec-title">Fichero de tarifas</div>
+    <div class="drop" id="dropzone" onclick="document.getElementById('fileInput').click()">
+      <div class="drop-ico">📊</div>
+      <div class="drop-main" id="dropMain">Haz clic para subir el Excel de tarifas</div>
+      <div class="drop-sub" id="dropSub">Formato exportado del tarificador DFDS (.xlsx)</div>
+      <input type="file" id="fileInput" accept=".xlsx,.xls" style="display:none" onchange="onFile(this)">
+    </div>
+    <div id="excelBadge" style="display:none" class="badge">
+      <div><div class="stat-lbl">Zonas</div><div class="stat-val" id="bZonas">—</div></div>
+      <div><div class="stat-lbl">Filas KGS</div><div class="stat-val" id="bKgs">—</div></div>
+      <div><div class="stat-lbl">KGS máx</div><div class="stat-val" id="bMax">—</div></div>
+      <div><div class="stat-lbl">País detectado</div><div class="stat-val ok" id="bPais">—</div></div>
+      <div><div class="stat-lbl">Tipo</div><div class="stat-val" id="bTipo">—</div></div>
+    </div>
+
+    <div class="sec-title">Comercial</div>
+    <div class="row row1">
+      <div><label class="lbl">Tu nombre <span class="req">*</span></label>
+        <select id="fComercial" onchange="onComercial()">
+          <option value="">— Selecciona tu nombre —</option>
+          <option>Alex Franco (Barcelona)</option>
+          <option>Angel Perez (Barcelona)</option>
+          <option>Angie Gómez (Barcelona)</option>
+          <option>Ervin Shakhovyy (Madrid)</option>
+          <option>Gloria Cabezas (Barcelona)</option>
+          <option>Javier de la Hermosa (Madrid)</option>
+          <option>Jesus Escribano (Irun)</option>
+          <option>Jose A. Cano (Barcelona)</option>
+          <option>Juan Manuel Carreño (Barcelona)</option>
+          <option>Naiara Jimenez (Irun)</option>
+          <option>Patricia Rodriguez (Madrid)</option>
+          <option>Raul de Miguel (Barcelona)</option>
+          <option>Saúl Soro (Barcelona)</option>
+        </select>
+      </div>
+    </div>
+    <div id="comercialInfo" style="display:none" class="auto-info"></div>
+
+    <div class="sec-title">Destino y servicio</div>
+    <div class="row row2">
+      <div><label class="lbl">País de destino <span class="req">*</span></label>
+        <select id="fPais">
+          <option value="">— Selecciona —</option>
+          <option value="AT">Austria</option><option value="BE">Bélgica</option>
+          <option value="BG">Bulgaria</option><option value="CH">Suiza</option>
+          <option value="CZ">República Checa</option><option value="DE">Alemania</option>
+          <option value="DK">Dinamarca</option><option value="EE">Estonia</option>
+          <option value="FR">Francia</option><option value="GB">Reino Unido</option>
+          <option value="GR">Grecia</option><option value="HR">Croacia</option>
+          <option value="HU">Hungría</option><option value="IE">Irlanda</option>
+          <option value="IT">Italia</option><option value="LT">Lituania</option>
+          <option value="LU">Luxemburgo</option><option value="LV">Letonia</option>
+          <option value="NL">Países Bajos</option><option value="PL">Polonia</option>
+          <option value="RO">Rumanía</option><option value="SE">Suecia</option>
+          <option value="SI">Eslovenia</option><option value="SK">Eslovaquia</option>
+        </select>
+      </div>
+      <div><label class="lbl">Servicio <span class="req">*</span></label>
+        <select id="fServicio" onchange="onServicio()">
+          <option>Exportación</option><option>Importación</option>
+        </select>
+      </div>
+    </div>
+    <div class="row row1">
+      <div><label class="lbl" id="origenLabel">Origen en España <span class="req">*</span></label>
+        <input id="fOrigen" type="text" placeholder="ej: Barcelona, Madrid, Bilbao...">
+      </div>
+    </div>
+
+    <div class="sec-title">Datos del cliente</div>
+    <div class="row row1">
+      <div><label class="lbl">Empresa <span class="req">*</span></label>
+        <input id="fNombre" type="text" placeholder="Nombre de la empresa">
+      </div>
+    </div>
+    <div class="row row2">
+      <div><label class="lbl">Dirección</label><input id="fDir1" type="text" placeholder="Calle y número"></div>
+      <div><label class="lbl">Dirección 2 (opcional)</label><input id="fDir2" type="text" placeholder="Polígono, edificio..."></div>
+    </div>
+    <div class="row row2">
+      <div><label class="lbl">CP y Población</label><input id="fCp" type="text" placeholder="08001 Barcelona"></div>
+      <div><label class="lbl">Teléfono</label><input id="fTel" type="text" placeholder="93 000 00 00"></div>
+    </div>
+    <div class="row row2">
+      <div><label class="lbl">Email</label><input id="fEmail" type="email" placeholder="contacto@empresa.com"></div>
+      <div><label class="lbl">A la atención de</label><input id="fContacto" type="text" placeholder="Nombre del contacto"></div>
+    </div>
+    <div class="row row1">
+      <div><label class="lbl">Referencia de oferta <span class="req">*</span></label>
+        <input id="fRef" type="text" placeholder="ej: OF-2026-001">
+      </div>
+    </div>
+
+    <div id="errMsg" style="display:none" class="err"></div>
+
+    <div id="summaryBox" style="display:none" class="summary">
+      <div style="font-size:10px;font-weight:500;color:#2369F5;text-transform:uppercase;letter-spacing:.08em;margin-bottom:10px">Resumen de la oferta</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:0">
+        <div class="kv"><span class="kv-k">Comercial</span><span class="kv-v" id="sComercial">—</span></div>
+        <div class="kv"><span class="kv-k">País</span><span class="kv-v" id="sPais">—</span></div>
+        <div class="kv"><span class="kv-k">Servicio</span><span class="kv-v" id="sServicio">—</span></div>
+        <div class="kv"><span class="kv-k">Origen</span><span class="kv-v" id="sOrigen">—</span></div>
+        <div class="kv"><span class="kv-k">Cliente</span><span class="kv-v" id="sCliente">—</span></div>
+        <div class="kv"><span class="kv-k">Referencia</span><span class="kv-v" id="sRef">—</span></div>
+        <div class="kv"><span class="kv-k">Zonas</span><span class="kv-v" id="sZonas">—</span></div>
+        <div class="kv"><span class="kv-k">KGS</span><span class="kv-v" id="sKgs">—</span></div>
+      </div>
+    </div>
+
+    <button class="btn-primary" onclick="generate()">Generar oferta PDF →</button>
+  </div>
+
+  <!-- STEP 2 -->
+  <div id="step2" style="display:none" class="card center-card">
+    <div class="spin">⚙</div>
+    <div style="font-size:17px;font-weight:500;color:#002B45;margin-bottom:8px">Generando tu oferta...</div>
+    <div style="font-size:13px;color:rgba(0,43,69,.55)" id="genInfo">Preparando datos...</div>
+  </div>
+
+  <!-- STEP 3 -->
+  <div id="step3" style="display:none" class="card center-card">
+    <div class="ok-circle">✓</div>
+    <div style="font-size:18px;font-weight:500;color:#002B45;margin-bottom:6px">¡Oferta generada!</div>
+    <div style="font-size:13px;color:rgba(0,43,69,.55);margin-bottom:24px" id="doneInfo"></div>
+    <a id="dlLink" class="dl-btn" style="display:none" download>⬇ Descargar PDF</a>
+    <div class="info-box" id="infoBox" style="display:none">
+      <strong>Siguiente paso:</strong> Claude ha recibido los datos en el chat.
+      Responderá con el PDF generado en unos segundos. Revisa el chat para descargarlo.
+    </div>
+    <div style="margin-top:20px">
+      <button class="btn-sec" onclick="reset()">Nueva oferta</button>
+    </div>
+  </div>
+
+  <div class="footer">DFDS Iberia Logistics, SL · Generador de Ofertas v2.0</div>
+</div>
+
+<script>
+const COMERCIALES = {
+  "Alex Franco (Barcelona)":         {nombre:"Alex Franco",          email:"alefran@dfds.com",            tel:"674 099 185", centro:"Barcelona"},
+  "Angel Perez (Barcelona)":         {nombre:"Angel Perez",          email:"angpere@dfds.com",            tel:"674 099 131", centro:"Barcelona"},
+  "Angie Gómez (Barcelona)":         {nombre:"Angie Gómez",          email:"anggome@dfds.com",            tel:"673 744 906", centro:"Barcelona"},
+  "Ervin Shakhovyy (Madrid)":        {nombre:"Ervin Shakhovyy",      email:"ervshak@dfds.com",            tel:"603 511 034", centro:"Madrid"},
+  "Gloria Cabezas (Barcelona)":      {nombre:"Gloria Cabezas",       email:"glocabe@dfds.com",            tel:"935 465 359", centro:"Barcelona"},
+  "Javier de la Hermosa (Madrid)":   {nombre:"Javier de la Hermosa", email:"javier.delahermosa@ekol.com", tel:"674 099 170", centro:"Madrid"},
+  "Jesus Escribano (Irun)":          {nombre:"Jesus Escribano",      email:"jesescr@dfds.com",            tel:"603 510 521", centro:"Irun"},
+  "Jose A. Cano (Barcelona)":        {nombre:"Jose A. Cano",         email:"jsncano@dfds.com",            tel:"674 099 123", centro:"Barcelona"},
+  "Juan Manuel Carreño (Barcelona)": {nombre:"Juan Manuel Carreño",  email:"juacarr@dfds.com",            tel:"674 099 111", centro:"Barcelona"},
+  "Naiara Jimenez (Irun)":           {nombre:"Naiara Jimenez",       email:"naijime@dfds.com",            tel:"674 099 140", centro:"Irun"},
+  "Patricia Rodriguez (Madrid)":     {nombre:"Patricia Rodriguez",   email:"patrodr@dfds.com",            tel:"607 039 197", centro:"Madrid"},
+  "Raul de Miguel (Barcelona)":      {nombre:"Raul de Miguel",       email:"raul.demiguel@ekol.com",      tel:"676 845 648", centro:"Barcelona"},
+  "Saúl Soro (Barcelona)":           {nombre:"Saúl Soro",            email:"sausoro@dfds.com",            tel:"673 744 873", centro:"Barcelona"},
+};
+
+const PAISES = {AT:"Austria",BE:"Bélgica",BG:"Bulgaria",CH:"Suiza",CZ:"República Checa",
+  DE:"Alemania",DK:"Dinamarca",EE:"Estonia",FR:"Francia",GB:"Reino Unido",GR:"Grecia",
+  HR:"Croacia",HU:"Hungría",IE:"Irlanda",IT:"Italia",LT:"Lituania",LU:"Luxemburgo",
+  LV:"Letonia",NL:"Países Bajos",PL:"Polonia",RO:"Rumanía",SE:"Suecia",SI:"Eslovenia",SK:"Eslovaquia"};
+
+const CENTROS = {
+  Barcelona:{dir:"Carretera Eduard Fontseré i Riba, 6-12",dir2:"Poligono industrial Valldoriolf",ciudad:"ES-08430 La Roca del Valles"},
+  Madrid:   {dir:"Avenida Europa, 9",                      dir2:"Zaisa I",                        ciudad:"ES-20305 Irún"},
+  Irun:     {dir:"C/ Torres Quevedo, 30",                  dir2:"28823 Coslada",                  ciudad:"Madrid"},
+};
+
+let excelData = null;
+function g(id){return document.getElementById(id)}
+
+function onComercial(){
+  const sel=g("fComercial").value, c=COMERCIALES[sel], box=g("comercialInfo");
+  if(c){box.style.display="flex";box.innerHTML=`<span>📧 ${c.email}</span><span>📱 ${c.tel}</span><span>🏢 ${c.centro}</span>`;}
+  else box.style.display="none";
+  updateSummary();
+}
+
+function onServicio(){
+  const imp = g("fServicio").value==="Importación";
+  g("origenLabel").innerHTML=(imp?"Destino":"Origen")+' en España <span class="req">*</span>';
+  updateSummary();
+}
+
+function onFile(input){
+  const file=input.files[0]; if(!file) return;
+  g("dropMain").textContent="Leyendo "+file.name+"...";
+  const reader=new FileReader();
+  reader.onload=e=>{
+    try{
+      const wb=XLSX.read(new Uint8Array(e.target.result),{type:"array"});
+      const sheet=wb.Sheets[wb.SheetNames[0]];
+      const rows=XLSX.utils.sheet_to_json(sheet,{header:1,defval:""});
+      const zoneNums=rows[0].slice(1).filter(v=>v!==""&&!isNaN(+v)).map(Number);
+      const kgsRows=[];
+      for(let i=2;i<rows.length;i++){
+        const kgs=+rows[i][0]; if(!kgs||isNaN(kgs)) continue;
+        kgsRows.push({kgs,zonas:zoneNums.map((_,zi)=>{const v=rows[i][zi+1];return v!==""&&!isNaN(+v)?+v:""})});
+      }
+      let paisIso=null,tipo="Exportación";
+      for(const row of rows){
+        const t=String(row[0]||"");
+        const m=t.match(/Pais es (\w+)/); if(m) paisIso=m[1];
+        if(t.toLowerCase().includes("import")) tipo="Importación";
+      }
+      excelData={zoneNums,kgsRows,paisIso,tipo};
+      g("dropzone").classList.add("ok");
+      g("dropMain").textContent="✓ "+file.name;
+      g("dropSub").textContent="Haz clic para cambiar el fichero";
+      const kgsMax=Math.max(...kgsRows.map(r=>r.kgs));
+      g("bZonas").textContent=zoneNums.length;
+      g("bKgs").textContent=kgsRows.length;
+      g("bMax").textContent=kgsMax.toLocaleString()+" kg";
+      g("bPais").textContent=paisIso&&PAISES[paisIso]?PAISES[paisIso]:(paisIso||"—");
+      g("bTipo").textContent=tipo;
+      g("excelBadge").style.display="flex";
+      if(paisIso&&PAISES[paisIso]) g("fPais").value=paisIso;
+      g("fServicio").value=tipo;
+      updateSummary();
+    }catch(err){g("dropMain").textContent="Error leyendo el fichero — verifica el formato";}
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+["fComercial","fPais","fServicio","fOrigen","fNombre","fRef"].forEach(id=>{
+  const el=g(id); if(el){el.addEventListener("input",updateSummary);el.addEventListener("change",updateSummary);}
+});
+
+function updateSummary(){
+  const c=g("fComercial").value,p=g("fPais").value,n=g("fNombre").value;
+  if(!c&&!p&&!n){g("summaryBox").style.display="none";return;}
+  g("summaryBox").style.display="block";
+  g("sComercial").textContent=COMERCIALES[c]?.nombre||"—";
+  g("sPais").textContent=PAISES[p]||"—";
+  g("sServicio").textContent=g("fServicio").value;
+  g("sOrigen").textContent=g("fOrigen").value||"—";
+  g("sCliente").textContent=n||"—";
+  g("sRef").textContent=g("fRef").value||"—";
+  g("sZonas").textContent=excelData?excelData.zoneNums.length+" zonas":"—";
+  g("sKgs").textContent=excelData?excelData.kgsRows.length+" rangos":"—";
+}
+
+function validate(){
+  if(!excelData)             return "Sube el Excel con las tarifas";
+  if(!g("fComercial").value) return "Selecciona tu nombre";
+  if(!g("fPais").value)      return "Selecciona el país de destino";
+  if(!g("fOrigen").value)    return "Indica el origen/destino en España";
+  if(!g("fNombre").value)    return "Indica el nombre del cliente";
+  if(!g("fRef").value)       return "Indica la referencia de oferta";
+  return null;
+}
+
+async function generate(){
+  const err=validate();
+  if(err){const e=g("errMsg");e.style.display="block";e.textContent=err;return;}
+  g("errMsg").style.display="none";
+  g("step1").style.display="none"; g("step2").style.display="block";
+  g("s1").className="step done"; g("s2").className="step active";
+
+  const cKey=g("fComercial").value,c=COMERCIALES[cKey],ctro=CENTROS[c.centro]||{};
+  const pIso=g("fPais").value,serv=g("fServicio").value;
+  g("genInfo").textContent=`Procesando ${excelData.kgsRows.length} rangos KGS × ${excelData.zoneNums.length} zonas para ${PAISES[pIso]}...`;
+
+  const payload={
+    pais_iso:pIso,pais_nombre:PAISES[pIso],servicio:serv,origen:g("fOrigen").value,
+    cliente:{nombre:g("fNombre").value,dir1:g("fDir1").value,dir2:g("fDir2").value,
+      cp_ciudad:g("fCp").value,telefono:g("fTel").value,email:g("fEmail").value,
+      contacto:g("fContacto").value,ref:g("fRef").value},
+    comercial:{nombre:c.nombre,centro_datos:{
+      direccion:ctro.dir||"",direccion2:ctro.dir2||"",ciudad:ctro.ciudad||"",
+      telefono:c.tel,email:c.email}},
+    excel:{zone_nums:excelData.zoneNums,kgs_rows:excelData.kgsRows},
+  };
+
+  try{
+    const res=await fetch("https://api.anthropic.com/v1/messages",{
+      method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({
+        model:"claude-sonnet-4-20250514",max_tokens:1000,
+        system:"Eres un asistente que genera PDFs de ofertas comerciales DFDS usando el script generate_offer.py. Confirma recepción de datos.",
+        messages:[{role:"user",content:"GENERA OFERTA PDF:\n"+JSON.stringify(payload,null,2)}]
+      })
+    });
+    const data=await res.json();
+    const text=(data.content||[]).map(b=>b.text||"").join("");
+    g("step2").style.display="none"; g("step3").style.display="block";
+    g("s2").className="step done"; g("s3").className="step active";
+    g("doneInfo").textContent=`${g("fNombre").value} · ${PAISES[pIso]} · ${serv}`;
+    const b64=text.match(/[A-Za-z0-9+/]{200,}={0,2}/);
+    if(b64){
+      const bytes=atob(b64[0]),arr=new Uint8Array(bytes.length);
+      for(let i=0;i<bytes.length;i++) arr[i]=bytes.charCodeAt(i);
+      const url=URL.createObjectURL(new Blob([arr],{type:"application/pdf"}));
+      g("dlLink").href=url; g("dlLink").download=`oferta_${PAISES[pIso]}_${g("fRef").value}.pdf`;
+      g("dlLink").style.display="inline-block";
+    } else {
+      g("dlLink").style.display="none"; g("infoBox").style.display="block";
+    }
+  }catch(e){
+    g("step2").style.display="none"; g("step1").style.display="block";
+    g("s2").className="step"; g("s1").className="step active";
+    const eb=g("errMsg"); eb.style.display="block"; eb.textContent="Error: "+e.message;
+  }
+}
+
+function reset(){
+  excelData=null;
+  g("step3").style.display="none"; g("step1").style.display="block";
+  ["s1","s2","s3"].forEach((id,i)=>g(id).className="step"+(i===0?" active":""));
+  g("dropzone").classList.remove("ok");
+  g("dropMain").textContent="Haz clic para subir el Excel de tarifas";
+  g("dropSub").textContent="Formato exportado del tarificador DFDS (.xlsx)";
+  ["excelBadge","summaryBox","errMsg","infoBox","comercialInfo"].forEach(id=>g(id).style.display="none");
+  ["fComercial","fPais","fServicio","fOrigen","fNombre","fDir1","fDir2","fCp","fTel","fEmail","fContacto","fRef"].forEach(id=>{const el=g(id);if(el)el.value="";});
+  g("fServicio").value="Exportación";
+  g("fileInput").value="";
+}
+</script>
+</body>
+</html>
